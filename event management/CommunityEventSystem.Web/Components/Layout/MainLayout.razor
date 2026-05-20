@@ -1,0 +1,154 @@
+@inherits LayoutComponentBase
+@using CommunityEventSystem.Infrastructure.Identity
+@using CommunityEventSystem.Web.Services
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject NavigationManager Navigation
+@inject IdentityAuthenticationStateProvider AuthStateProvider
+@inject DatabaseHealthState DbHealth
+
+<MudThemeProvider Theme="_theme" @bind-IsDarkMode="_isDarkMode" />
+<MudPopoverProvider />
+<MudDialogProvider />
+<MudSnackbarProvider />
+
+<MudLayout>
+    <MudAppBar Elevation="0" Class="appbar">
+        <MudIconButton Icon="@Icons.Material.Filled.Menu" Color="Color.Inherit" Edge="Edge.Start" OnClick="ToggleDrawer" />
+        <MudText Typo="Typo.h6" Class="ml-2">Community Event Management System</MudText>
+        <MudSpacer />
+        <MudIconButton Icon="@(_isDarkMode ? Icons.Material.Filled.DarkMode : Icons.Material.Filled.LightMode)" Color="Color.Inherit" OnClick="ToggleTheme" />
+        <AuthorizeView>
+            <Authorized>
+                <MudMenu AnchorOrigin="Origin.BottomRight" TransformOrigin="Origin.TopRight">
+                    <ActivatorContent>
+                        <MudAvatar Color="Color.Primary" Size="Size.Medium">@Initials</MudAvatar>
+                    </ActivatorContent>
+                    <ChildContent>
+                        <MudMenuItem Href="/my-registrations">My Registrations</MudMenuItem>
+                        <MudMenuItem OnClick="Logout">Logout</MudMenuItem>
+                    </ChildContent>
+                </MudMenu>
+            </Authorized>
+            <NotAuthorized>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/login">Login</MudButton>
+            </NotAuthorized>
+        </AuthorizeView>
+    </MudAppBar>
+
+    <MudDrawer Open="_drawerOpen" OpenChanged="OnDrawerChanged" Variant="DrawerVariant.Mini" Elevation="2" Class="drawer">
+        <MudNavMenu>
+            <MudNavLink Href="/" Icon="@Icons.Material.Filled.Home">Home</MudNavLink>
+            <MudNavLink Href="/events" Icon="@Icons.Material.Filled.Event">Events</MudNavLink>
+            <MudNavLink Href="/venues" Icon="@Icons.Material.Filled.Place">Venues</MudNavLink>
+            <MudNavLink Href="/activities" Icon="@Icons.Material.Filled.DirectionsRun">Activities</MudNavLink>
+            <AuthorizeView Roles="Admin">
+                <MudNavLink Href="/admin/dashboard" Icon="@Icons.Material.Filled.Dashboard">Dashboard</MudNavLink>
+                <MudNavLink Href="/admin/events" Icon="@Icons.Material.Filled.EditCalendar">Manage Events</MudNavLink>
+                <MudNavLink Href="/admin/venues" Icon="@Icons.Material.Filled.Business">Manage Venues</MudNavLink>
+                <MudNavLink Href="/admin/activities" Icon="@Icons.Material.Filled.List">Manage Activities</MudNavLink>
+                <MudNavLink Href="/admin/participants" Icon="@Icons.Material.Filled.Group">Participants</MudNavLink>
+                <MudNavLink Href="/admin/registrations" Icon="@Icons.Material.Filled.HowToReg">Registrations</MudNavLink>
+            </AuthorizeView>
+            <AuthorizeView Roles="User">
+                <MudNavLink Href="/my-registrations" Icon="@Icons.Material.Filled.ConfirmationNumber">My Registrations</MudNavLink>
+            </AuthorizeView>
+        </MudNavMenu>
+    </MudDrawer>
+
+    <MudMainContent Class="main-content">
+        @if (!DbHealth.IsReady)
+        {
+            <MudAlert Severity="Severity.Warning" Class="db-alert mb-4" Variant="Variant.Filled">
+                <MudText Typo="Typo.subtitle2">Database not connected</MudText>
+                <MudText Typo="Typo.body2">@DbHealth.Message</MudText>
+                <MudText Typo="Typo.caption" Class="mt-1">Run in terminal: <code>sqllocaldb start MSSQLLocalDB</code> then restart the app.</MudText>
+            </MudAlert>
+        }
+        <div class="fade-in page-content">
+            @Body
+        </div>
+        <footer class="app-footer">
+            <MudChip T="string" Size="Size.Small" Variant="Variant.Outlined" Color="@(DbHealth.IsReady ? Color.Success : Color.Warning)" Icon="@(DbHealth.IsReady ? Icons.Material.Filled.Storage : Icons.Material.Filled.CloudOff)">
+                @(DbHealth.IsReady ? DbHealth.Message : "DB offline")
+            </MudChip>
+            <MudText Typo="Typo.caption" Class="text-muted">Community Event System</MudText>
+        </footer>
+    </MudMainContent>
+</MudLayout>
+
+@code {
+    private bool _drawerOpen = true;
+    private bool _isDarkMode;
+
+    private readonly MudTheme _theme = new()
+    {
+        PaletteLight = new PaletteLight
+        {
+            Primary = "#6366F1",
+            Secondary = "#F97316",
+            Tertiary = "#10B981",
+            Background = "#F5F7FF",
+            Surface = "#FFFFFF",
+            AppbarBackground = "#FFFFFF",
+            AppbarText = "#111827",
+            DrawerBackground = "#FFFFFF"
+        },
+        PaletteDark = new PaletteDark
+        {
+            Primary = "#818CF8",
+            Secondary = "#FDBA74",
+            Tertiary = "#34D399",
+            Background = "#0F172A",
+            Surface = "#111827",
+            AppbarBackground = "#0F172A",
+            AppbarText = "#F8FAFC",
+            DrawerBackground = "#111827"
+        },
+        LayoutProperties = new LayoutProperties
+        {
+            DefaultBorderRadius = "16px"
+        }
+    };
+
+    [CascadingParameter] private Task<AuthenticationState>? AuthenticationStateTask { get; set; }
+
+    private string Initials { get; set; } = "CU";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationStateTask is null)
+        {
+            return;
+        }
+
+        var authState = await AuthenticationStateTask;
+        var user = authState.User;
+        if (user.Identity?.IsAuthenticated == true)
+        {
+            var name = user.Identity.Name ?? "Community User";
+            Initials = string.Join(string.Empty, name.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(part => part[0])).ToUpperInvariant();
+            if (Initials.Length > 2)
+            {
+                Initials = Initials[..2];
+            }
+        }
+    }
+
+    private void ToggleDrawer() => _drawerOpen = !_drawerOpen;
+
+    private void ToggleTheme() => _isDarkMode = !_isDarkMode;
+
+    private Task OnDrawerChanged(bool value)
+    {
+        _drawerOpen = value;
+        return Task.CompletedTask;
+    }
+
+    private async Task Logout()
+    {
+        await SignInManager.SignOutAsync();
+        AuthStateProvider.NotifyAuthenticationStateChanged();
+        Navigation.NavigateTo("/", forceLoad: true);
+    }
+}

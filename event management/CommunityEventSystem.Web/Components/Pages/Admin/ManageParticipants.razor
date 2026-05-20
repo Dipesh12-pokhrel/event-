@@ -1,0 +1,38 @@
+@page "/admin/participants"
+@attribute [Authorize(Roles = "Admin")]
+@inject IParticipantService ParticipantService
+@inject ISnackbar Snackbar
+
+<MudPaper Class="glass-card p-6 fade-in">
+    <MudText Typo="Typo.h5" Class="mb-4">Participants</MudText>
+    <MudTextField @bind-Value="_search" Placeholder="Search participants" Variant="Variant.Outlined" Immediate="true" />
+
+    <MudTable Items="_participants" Dense="true" Hover="true" Class="mt-4">
+        <HeaderContent>
+            <MudTh>Name</MudTh>
+            <MudTh>Email</MudTh>
+            <MudTh>Phone</MudTh>
+            <MudTh>Registered</MudTh>
+        </HeaderContent>
+        <RowTemplate Context="context">
+            <MudTd DataLabel="Name">@context.FullName</MudTd>
+            <MudTd DataLabel="Email">@context.Email</MudTd>
+            <MudTd DataLabel="Phone">@context.Phone</MudTd>
+            <MudTd DataLabel="Registered">@context.RegisteredAt.ToString("MMM dd, yyyy")</MudTd>
+        </RowTemplate>
+    </MudTable>
+</MudPaper>
+
+@code {
+    private readonly List<ParticipantDto> _participants = [];
+    private string? _search;
+
+    protected override async Task OnInitializedAsync() => await LoadParticipantsAsync();
+
+    private async Task LoadParticipantsAsync()
+    {
+        var participants = await ParticipantService.GetParticipantsAsync(_search);
+        _participants.Clear();
+        _participants.AddRange(participants);
+    }
+}

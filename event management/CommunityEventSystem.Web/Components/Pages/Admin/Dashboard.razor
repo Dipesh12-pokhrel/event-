@@ -1,0 +1,93 @@
+@page "/admin/dashboard"
+@attribute [Authorize(Roles = "Admin")]
+@inject IDashboardService DashboardService
+
+<div class="page-shell">
+    <PageHeader Title="Admin Dashboard"
+                Subtitle="Overview of events, registrations, and participants"
+                Icon="@Icons.Material.Filled.Dashboard" />
+
+    @if (_loading)
+    {
+        <div class="loading-shell">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else
+    {
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="glass-card stat-card stat-events fade-in">
+                    <MudIcon Icon="@Icons.Material.Filled.Event" Color="Color.Primary" Class="stat-icon" />
+                    <MudText Typo="Typo.subtitle2" Class="text-muted">Total Events</MudText>
+                    <MudText Class="stat-value">@_totalEvents</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="glass-card stat-card stat-registrations fade-in">
+                    <MudIcon Icon="@Icons.Material.Filled.HowToReg" Color="Color.Secondary" Class="stat-icon" />
+                    <MudText Typo="Typo.subtitle2" Class="text-muted">Registrations</MudText>
+                    <MudText Class="stat-value">@_totalRegistrations</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="glass-card stat-card stat-participants fade-in">
+                    <MudIcon Icon="@Icons.Material.Filled.Group" Color="Color.Tertiary" Class="stat-icon" />
+                    <MudText Typo="Typo.subtitle2" Class="text-muted">Participants</MudText>
+                    <MudText Class="stat-value">@_totalParticipants</MudText>
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudPaper Class="glass-card stat-card stat-upcoming fade-in">
+                    <MudIcon Icon="@Icons.Material.Filled.Upcoming" Color="Color.Info" Class="stat-icon" />
+                    <MudText Typo="Typo.subtitle2" Class="text-muted">Upcoming</MudText>
+                    <MudText Class="stat-value">@_upcomingEvents</MudText>
+                </MudPaper>
+            </MudItem>
+        </MudGrid>
+
+        <MudPaper Class="glass-card p-6 mt-6 fade-in no-hover">
+            <MudText Typo="Typo.h6" Class="mb-4">Registrations by Status</MudText>
+            @if (_statusLabels.Length == 0)
+            {
+                <MudText Typo="Typo.body2" Class="text-muted">No registration data yet.</MudText>
+            }
+            else
+            {
+                <MudChart ChartType="ChartType.Donut" InputLabels="@_statusLabels" ChartSeries="@_chartSeries" />
+            }
+        </MudPaper>
+    }
+</div>
+
+@code {
+    private int _totalEvents;
+    private int _totalRegistrations;
+    private int _totalParticipants;
+    private int _upcomingEvents;
+    private string[] _statusLabels = [];
+    private List<ChartSeries> _chartSeries = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _totalEvents = await DashboardService.GetTotalEventsAsync();
+            _totalRegistrations = await DashboardService.GetTotalRegistrationsAsync();
+            _totalParticipants = await DashboardService.GetTotalParticipantsAsync();
+            _upcomingEvents = await DashboardService.GetUpcomingEventsAsync();
+
+            var status = await DashboardService.GetRegistrationsByStatusAsync();
+            _statusLabels = status.Keys.ToArray();
+            _chartSeries =
+            [
+                new ChartSeries { Name = "Registrations", Data = status.Values.Select(v => (double)v).ToArray() }
+            ];
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

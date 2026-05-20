@@ -1,0 +1,131 @@
+@page "/events/{EventId:int}"
+@attribute [AllowAnonymous]
+@using CommunityEventSystem.Infrastructure.Identity
+@using Microsoft.AspNetCore.Identity
+@inject IEventService EventService
+@inject IRegistrationService RegistrationService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject UserManager<ApplicationUser> UserManager
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<div class="page-shell">
+    @if (_loading)
+    {
+        <div class="loading-shell">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_event is null)
+    {
+        <EmptyState Title="Event not found" Message="This event may have been removed." Icon="@Icons.Material.Filled.EventBusy">
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/events">Back to Events</MudButton>
+        </EmptyState>
+    }
+    else
+    {
+        <PageHeader Title="@_event.Title" Subtitle="@($"{_event.Category} · {_event.VenueName}")" Icon="@Icons.Material.Filled.Event" />
+
+        <MudGrid>
+            <MudItem xs="12" md="7">
+                <MudPaper Class="glass-card p-6 fade-in no-hover">
+                    <MudText Typo="Typo.body1" Class="mb-4">@_event.Description</MudText>
+                    <div class="detail-info-list">
+                        <div class="detail-info-row">
+                            <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Size="Size.Small" Color="Color.Primary" />
+                            <span>@_event.EventDate.ToString("MMMM dd, yyyy")</span>
+                        </div>
+                        <div class="detail-info-row">
+                            <MudIcon Icon="@Icons.Material.Filled.Schedule" Size="Size.Small" Color="Color.Primary" />
+                            <span>@_event.StartTime – @_event.EndTime</span>
+                        </div>
+                        <div class="detail-info-row">
+                            <MudIcon Icon="@Icons.Material.Filled.People" Size="Size.Small" Color="Color.Primary" />
+                            <span>Max @_event.MaxParticipants participants</span>
+                        </div>
+                    </div>
+                    <MudChip T="string" Color="@(_event.Status == "Open" ? Color.Success : Color.Default)" Variant="Variant.Filled" Class="mt-3">@_event.Status</MudChip>
+                </MudPaper>
+
+                <MudPaper Class="glass-card p-6 mt-4 fade-in no-hover">
+                    <MudText Typo="Typo.h6" Class="mb-3">Activities</MudText>
+                    @if (_event.Activities.Count == 0)
+                    {
+                        <MudText Typo="Typo.body2" Class="text-muted">No activities listed.</MudText>
+                    }
+                    else
+                    {
+                        <MudList T="string" Dense="true">
+                            @foreach (var activity in _event.Activities)
+                            {
+                                <MudListItem T="string" Icon="@Icons.Material.Filled.CheckCircle">
+                                    @activity.ActivityName (@activity.Duration min)
+                                </MudListItem>
+                            }
+                        </MudList>
+                    }
+                </MudPaper>
+            </MudItem>
+            <MudItem xs="12" md="5">
+                <MudCard Class="glass-card event-detail-hero fade-in">
+                    <MudCardMedia Image="@GetBanner()" Height="280" />
+                    <MudCardContent>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" FullWidth="true" Size="Size.Large"
+                                   Disabled="@_submitting" OnClick="RegisterAsync" Class="mt-2">
+                            @if (_submitting)
+                            {
+                                <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                            }
+                            Register for Event
+                        </MudButton>
+                        <MudButton Variant="Variant.Text" Color="Color.Secondary" FullWidth="true" Href="/events" Class="mt-2">Back to Events</MudButton>
+                    </MudCardContent>
+                </MudCard>
+            </MudItem>
+        </MudGrid>
+    }
+</div>
+
+@code {
+    [Parameter] public int EventId { get; set; }
+
+    private EventDetailDto? _event;
+    private bool _submitting;
+    private bool _loading = true;
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _event = await EventService.GetEventDetailAsync(EventId);
+        _loading = false;
+    }
+
+    private string GetBanner() =>
+        string.IsNullOrWhiteSpace(_event?.BannerImage) || _event!.BannerImage!.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+            ? "/images/event-hero.svg"
+            : _event.BannerImage!;
+
+    private async Task RegisterAsync()
+    {
+        if (_event is null) return;
+
+        _submitting = true;
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            Snackbar.Add("Please log in to register.", Severity.Warning);
+            Navigation.NavigateTo("/login");
+            _submitting = false;
+            return;
+        }
+
+        var email = state.User.FindFirstValue(ClaimTypes.Email) ?? string.Empty;
+        var user = await UserManager.FindByIdAsync(userId);
+        var fullName = user?.FullName ?? state.User.Identity?.Name ?? "Community Member";
+
+        var result = await RegistrationService.RegisterForEventAsync(userId, email, fullName, _event.EventId);
+        Snackbar.Add(result.Message, result.Success ? Severity.Success : Severity.Error);
+        _submitting = false;
+    }
+}

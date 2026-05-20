@@ -1,0 +1,143 @@
+@page "/events"
+@attribute [AllowAnonymous]
+@inject IEventService EventService
+@inject IVenueService VenueService
+@inject IActivityService ActivityService
+
+<div class="page-shell">
+    <PageHeader Title="Upcoming Events"
+                Subtitle="Browse and filter community events"
+                Icon="@Icons.Material.Filled.Event" />
+
+    <MudPaper Class="glass-card filter-panel fade-in no-hover mb-4">
+        <MudGrid>
+            <MudItem xs="12" sm="6" md="3">
+                <MudTextField @bind-Value="_search" @bind-Value:after="LoadEvents"
+                              Placeholder="Search events…" Variant="Variant.Outlined"
+                              Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                              Immediate="true" />
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="int?" Label="Venue" @bind-Value="_venueId" @bind-Value:after="LoadEvents" Variant="Variant.Outlined">
+                    <MudSelectItem T="int?" Value="@(null)">All Venues</MudSelectItem>
+                    @foreach (var venue in _venues)
+                    {
+                        <MudSelectItem T="int?" Value="@(venue.VenueId)">@venue.VenueName</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudSelect T="int?" Label="Activity" @bind-Value="_activityId" @bind-Value:after="LoadEvents" Variant="Variant.Outlined">
+                    <MudSelectItem T="int?" Value="@(null)">All Activities</MudSelectItem>
+                    @foreach (var activity in _activities)
+                    {
+                        <MudSelectItem T="int?" Value="@(activity.ActivityId)">@activity.ActivityName</MudSelectItem>
+                    }
+                </MudSelect>
+            </MudItem>
+            <MudItem xs="12" sm="6" md="3">
+                <MudDatePicker Label="Date" Date="_date" DateChanged="OnDateChanged" Variant="Variant.Outlined" Clearable="true" />
+            </MudItem>
+        </MudGrid>
+    </MudPaper>
+
+    @if (_loading)
+    {
+        <div class="loading-shell">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+            <MudText Typo="Typo.body2" Class="text-muted">Loading events…</MudText>
+        </div>
+    }
+    else if (_events.Count == 0)
+    {
+        <EmptyState Title="No events found"
+                    Message="Try changing your search or filters."
+                    Icon="@Icons.Material.Filled.EventBusy">
+            <MudButton Variant="Variant.Outlined" Color="Color.Primary" OnClick="ClearFilters">Clear filters</MudButton>
+        </EmptyState>
+    }
+    else
+    {
+        <MudGrid>
+            @foreach (var ev in _events)
+            {
+                <MudItem xs="12" sm="6" lg="4">
+                    <MudCard Class="glass-card event-card fade-in">
+                        <MudCardMedia Image="@GetBanner(ev)" Height="200" />
+                        <MudCardContent>
+                            <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Filled" Class="mb-2">@ev.Category</MudChip>
+                            <MudText Typo="Typo.h6">@ev.Title</MudText>
+                            <MudText Typo="Typo.body2" Class="mb-2 line-clamp-2">@ev.Description</MudText>
+                            <div class="event-card-meta">
+                                <MudIcon Icon="@Icons.Material.Filled.CalendarMonth" Size="Size.Small" />
+                                <span>@ev.EventDate.ToString("MMM dd, yyyy")</span>
+                                <MudIcon Icon="@Icons.Material.Filled.Place" Size="Size.Small" Class="ml-2" />
+                                <span>@ev.VenueName</span>
+                            </div>
+                        </MudCardContent>
+                        <MudCardActions Class="px-4 pb-4">
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@($"/events/{ev.EventId}")" FullWidth="true">
+                                View Details
+                            </MudButton>
+                        </MudCardActions>
+                    </MudCard>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</div>
+
+@code {
+    private readonly List<EventDto> _events = [];
+    private readonly List<VenueDto> _venues = [];
+    private readonly List<ActivityDto> _activities = [];
+
+    private string? _search;
+    private int? _venueId;
+    private int? _activityId;
+    private DateTime? _date;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync()
+    {
+        _venues.AddRange(await VenueService.GetVenuesAsync(null));
+        _activities.AddRange(await ActivityService.GetActivitiesAsync(null));
+        await LoadEvents();
+    }
+
+    private async Task LoadEvents()
+    {
+        _loading = true;
+        StateHasChanged();
+        try
+        {
+            var events = await EventService.GetUpcomingEventsAsync(_search, _venueId, _activityId, _date);
+            _events.Clear();
+            _events.AddRange(events);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    private async Task OnDateChanged(DateTime? date)
+    {
+        _date = date;
+        await LoadEvents();
+    }
+
+    private async Task ClearFilters()
+    {
+        _search = null;
+        _venueId = null;
+        _activityId = null;
+        _date = null;
+        await LoadEvents();
+    }
+
+    private static string GetBanner(EventDto ev) =>
+        string.IsNullOrWhiteSpace(ev.BannerImage) || ev.BannerImage.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)
+            ? "/images/event-hero.svg"
+            : ev.BannerImage;
+}

@@ -1,0 +1,61 @@
+@page "/admin/registrations"
+@attribute [Authorize(Roles = "Admin")]
+@inject IRegistrationService RegistrationService
+@inject ISnackbar Snackbar
+
+<div class="page-shell">
+<PageHeader Title="Registrations" Subtitle="Approve or reject event sign-ups" Icon="@Icons.Material.Filled.HowToReg" />
+<MudPaper Class="glass-card p-6 fade-in no-hover">
+    <div class="admin-table-wrap">
+    <MudTable Items="_registrations" Dense="true" Hover="true" Striped="true">
+        <HeaderContent>
+            <MudTh>Event</MudTh>
+            <MudTh>Participant</MudTh>
+            <MudTh>Date</MudTh>
+            <MudTh>Status</MudTh>
+            <MudTh></MudTh>
+        </HeaderContent>
+        <RowTemplate Context="context">
+            <MudTd DataLabel="Event">@context.EventTitle</MudTd>
+            <MudTd DataLabel="Participant">@context.ParticipantName</MudTd>
+            <MudTd DataLabel="Date">@context.RegistrationDate.ToString("MMM dd, yyyy")</MudTd>
+            <MudTd DataLabel="Status">
+                <MudChip T="string" Color="@GetStatusColor(context.Status)" Variant="Variant.Filled">@context.Status</MudChip>
+            </MudTd>
+            <MudTd>
+                <MudButton Variant="Variant.Text" Color="Color.Success" OnClick='@(() => UpdateStatusAsync(context.RegistrationId, "Approved"))'>Approve</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Error" OnClick='@(() => UpdateStatusAsync(context.RegistrationId, "Rejected"))'>Reject</MudButton>
+            </MudTd>
+        </RowTemplate>
+    </MudTable>
+    </div>
+</MudPaper>
+</div>
+
+@code {
+    private readonly List<RegistrationDto> _registrations = [];
+
+    protected override async Task OnInitializedAsync() => await LoadRegistrationsAsync();
+
+    private async Task LoadRegistrationsAsync()
+    {
+        var registrations = await RegistrationService.GetRegistrationsAsync(null, null);
+        _registrations.Clear();
+        _registrations.AddRange(registrations);
+    }
+
+    private async Task UpdateStatusAsync(int registrationId, string status)
+    {
+        var updated = await RegistrationService.UpdateRegistrationStatusAsync(registrationId, status);
+        Snackbar.Add(updated ? $"Registration {status.ToLowerInvariant()}." : "Unable to update registration.", updated ? Severity.Success : Severity.Error);
+        await LoadRegistrationsAsync();
+    }
+
+    private static Color GetStatusColor(string status) => status switch
+    {
+        "Approved" => Color.Success,
+        "Pending" => Color.Warning,
+        "Rejected" => Color.Error,
+        _ => Color.Info
+    };
+}

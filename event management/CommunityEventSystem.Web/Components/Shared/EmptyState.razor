@@ -1,0 +1,16 @@
+<MudPaper Class="empty-state glass-card fade-in">
+    <MudIcon Icon="@Icon" Size="Size.Large" Color="Color.Primary" Class="mb-3" />
+    <MudText Typo="Typo.h6">@Title</MudText>
+    <MudText Typo="Typo.body2" Class="text-muted mb-4">@Message</MudText>
+    @if (ChildContent is not null)
+    {
+        @ChildContent
+    }
+</MudPaper>
+
+@code {
+    [Parameter] public string Title { get; set; } = "Nothing here yet";
+    [Parameter] public string Message { get; set; } = "Try adjusting your filters or check back later.";
+    [Parameter] public string Icon { get; set; } = Icons.Material.Filled.Inbox;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

@@ -1,0 +1,9 @@
+@page "/Error"
+@attribute [AllowAnonymous]
+
+<MudPaper Class="auth-message glass-card p-8 text-center fade-in">
+    <MudIcon Icon="@Icons.Material.Filled.ErrorOutline" Size="Size.Large" Color="Color.Error" Class="mb-3" />
+    <MudText Typo="Typo.h5" Class="mb-2">Something went wrong</MudText>
+    <MudText Typo="Typo.body2" Class="text-muted mb-4">An unexpected error occurred. If this persists, verify your database connection.</MudText>
+    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">Back to Home</MudButton>
+</MudPaper>

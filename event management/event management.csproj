@@ -1,0 +1,35 @@
+﻿<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <RootNamespace>CommunityEventSystem.Web</RootNamespace>
+    <AssemblyName>CommunityEventSystem.Web</AssemblyName>
+    <LangVersion>latest</LangVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="CommunityEventSystem.Application\CommunityEventSystem.Application.csproj" />
+    <ProjectReference Include="CommunityEventSystem.Infrastructure\CommunityEventSystem.Infrastructure.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="MudBlazor" Version="8.5.0" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Authorization" Version="8.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" Version="8.0.7" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="8.0.7" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="8.0.7" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include=".github\copilot-instructions.md" />
+    <None Include="CommunityEventSystem.Application\CommunityEventSystem.Application.csproj" />
+    <None Include="CommunityEventSystem.Domain\CommunityEventSystem.Domain.csproj" />
+    <None Include="CommunityEventSystem.Infrastructure\CommunityEventSystem.Infrastructure.csproj" />
+    <None Include="CommunityEventSystem.sln" />
+    <None Include="CommunityEventSystem.Web\CommunityEventSystem.Web.csproj" />
+    <None Include="event management.sln" />
+  </ItemGroup>
+
+</Project>

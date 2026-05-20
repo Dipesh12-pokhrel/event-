@@ -1,0 +1,113 @@
+@page "/login"
+@attribute [AllowAnonymous]
+@using CommunityEventSystem.Infrastructure.Identity
+@using CommunityEventSystem.Web.Services
+@using Microsoft.AspNetCore.Identity
+@inject SignInManager<ApplicationUser> SignInManager
+@inject UserManager<ApplicationUser> UserManager
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+@inject IdentityAuthenticationStateProvider AuthStateProvider
+
+<div class="login-page fade-in">
+    <MudPaper Class="login-card glass-card gradient-border p-8">
+        <div class="login-header">
+            <MudIcon Icon="@Icons.Material.Filled.Event" Size="Size.Large" Color="Color.Primary" />
+            <MudText Typo="Typo.h4" Class="mt-2">Welcome back</MudText>
+            <MudText Typo="Typo.body2" Class="text-muted">Sign in to register for events and manage your account.</MudText>
+        </div>
+
+        <MudForm @ref="_form" Model="_model" Class="mt-6">
+            <MudTextField @bind-Value="_model.Email"
+                          Label="Email"
+                          Variant="Variant.Outlined"
+                          InputType="InputType.Email"
+                          Required="true"
+                          Adornment="Adornment.Start"
+                          AdornmentIcon="@Icons.Material.Filled.Email" />
+            <MudTextField @bind-Value="_model.Password"
+                          Label="Password"
+                          Variant="Variant.Outlined"
+                          InputType="@(_showPassword ? InputType.Text : InputType.Password)"
+                          Required="true"
+                          Adornment="Adornment.End"
+                          AdornmentIcon="@(_showPassword ? Icons.Material.Filled.VisibilityOff : Icons.Material.Filled.Visibility)"
+                          OnAdornmentClick="() => _showPassword = !_showPassword" />
+            <MudButton Variant="Variant.Filled"
+                       Color="Color.Primary"
+                       FullWidth="true"
+                       Size="Size.Large"
+                       Class="mt-4 login-btn"
+                       Disabled="_submitting"
+                       OnClick="LoginAsync">
+                @if (_submitting)
+                {
+                    <MudProgressCircular Indeterminate="true" Size="Size.Small" Class="mr-2" />
+                }
+                Sign In
+            </MudButton>
+        </MudForm>
+
+        <MudDivider Class="my-6" />
+        <MudText Typo="Typo.caption" Class="text-muted text-center">Demo accounts</MudText>
+        <MudStack Row="true" Justify="Justify.Center" Class="mt-2 demo-accounts">
+            <MudChip T="string" Variant="Variant.Outlined" OnClick='() => FillDemo("admin@community.com", "Admin@12345")'>Admin</MudChip>
+            <MudChip T="string" Variant="Variant.Outlined" OnClick='() => FillDemo("user@community.com", "User@12345")'>User</MudChip>
+        </MudStack>
+    </MudPaper>
+</div>
+
+@code {
+    private MudForm? _form;
+    private readonly LoginModel _model = new();
+    private bool _submitting;
+    private bool _showPassword;
+
+    private async Task LoginAsync()
+    {
+        if (_form is not null)
+        {
+            await _form.Validate();
+            if (!_form.IsValid)
+            {
+                return;
+            }
+        }
+
+        _submitting = true;
+        var user = await UserManager.FindByEmailAsync(_model.Email);
+        if (user is null)
+        {
+            Snackbar.Add("Invalid email or password.", Severity.Error);
+            _submitting = false;
+            return;
+        }
+
+        var result = await SignInManager.PasswordSignInAsync(user, _model.Password, isPersistent: true, lockoutOnFailure: false);
+        if (!result.Succeeded)
+        {
+            Snackbar.Add("Invalid email or password.", Severity.Error);
+            _submitting = false;
+            return;
+        }
+
+        AuthStateProvider.NotifyAuthenticationStateChanged();
+        Snackbar.Add("Signed in successfully.", Severity.Success);
+
+        var roles = await UserManager.GetRolesAsync(user);
+        var redirect = roles.Contains("Admin") ? "/admin/dashboard" : "/events";
+        Navigation.NavigateTo(redirect, forceLoad: true);
+    }
+
+    private void FillDemo(string email, string password)
+    {
+        _model.Email = email;
+        _model.Password = password;
+    }
+
+    private sealed class LoginModel
+    {
+        public string Email { get; set; } = string.Empty;
+        public string Password { get; set; } = string.Empty;
+    }
+}

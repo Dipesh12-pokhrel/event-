@@ -1,0 +1,37 @@
+<CascadingAuthenticationState>
+    <Router AppAssembly="typeof(App).Assembly">
+        <Found Context="routeData">
+            <AuthorizeRouteView RouteData="@routeData" DefaultLayout="typeof(Layout.MainLayout)">
+                <NotAuthorized>
+                    <MainLayout>
+                        <MudPaper Class="auth-message glass-card p-8 text-center fade-in">
+                            <MudIcon Icon="@Icons.Material.Filled.Lock" Size="Size.Large" Color="Color.Primary" Class="mb-3" />
+                            <MudText Typo="Typo.h5" Class="mb-2">Sign in required</MudText>
+                            <MudText Typo="Typo.body2" Class="mb-4">You need to be signed in to view this page.</MudText>
+                            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/login">Go to Login</MudButton>
+                        </MudPaper>
+                    </MainLayout>
+                </NotAuthorized>
+                <Authorizing>
+                    <MainLayout>
+                        <div class="loading-shell">
+                            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+                            <MudText Typo="Typo.body2" Class="mt-3">Loading…</MudText>
+                        </div>
+                    </MainLayout>
+                </Authorizing>
+            </AuthorizeRouteView>
+            <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+        </Found>
+        <NotFound>
+            <MainLayout>
+                <MudPaper Class="auth-message glass-card p-8 text-center fade-in">
+                    <MudIcon Icon="@Icons.Material.Filled.SearchOff" Size="Size.Large" Color="Color.Secondary" Class="mb-3" />
+                    <MudText Typo="Typo.h5" Class="mb-2">Page not found</MudText>
+                    <MudText Typo="Typo.body2" Class="mb-4">The page you requested does not exist.</MudText>
+                    <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/">Back to Home</MudButton>
+                </MudPaper>
+            </MainLayout>
+        </NotFound>
+    </Router>
+</CascadingAuthenticationState>

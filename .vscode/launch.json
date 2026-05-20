@@ -1,0 +1,30 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Launch Community Event System",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build",
+            "program": "${workspaceFolder}/event management/CommunityEventSystem.Web/bin/Debug/net9.0/CommunityEventSystem.Web.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/event management/CommunityEventSystem.Web",
+            "stopAtEntry": false,
+            "serverReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+                "uriFormat": "%s"
+            },
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            }
+        },
+        {
+            "type": "chrome",
+            "request": "launch",
+            "name": "Open in Chrome",
+            "url": "https://localhost:7280",
+            "webRoot": "${workspaceFolder}/event management/CommunityEventSystem.Web/wwwroot"
+        }
+    ]
+}

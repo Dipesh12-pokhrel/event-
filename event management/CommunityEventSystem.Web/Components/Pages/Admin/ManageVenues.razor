@@ -1,0 +1,119 @@
+@page "/admin/venues"
+@attribute [Authorize(Roles = "Admin")]
+@inject IVenueService VenueService
+@inject ISnackbar Snackbar
+
+<div class="page-shell">
+<PageHeader Title="Manage Venues" Subtitle="Create and edit event locations" Icon="@Icons.Material.Filled.Business" />
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="glass-card p-6 fade-in admin-form-panel">
+            <MudText Typo="Typo.h5" Class="mb-4">@(_model.VenueId == 0 ? "Create Venue" : "Edit Venue")</MudText>
+            <MudForm @ref="_form" Model="_model">
+                <MudTextField @bind-Value="_model.VenueName" Label="Venue Name" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="_model.Address" Label="Address" Variant="Variant.Outlined" Required="true" />
+                <MudNumericField @bind-Value="_model.Capacity" Label="Capacity" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_model.Description" Label="Description" Lines="3" Variant="Variant.Outlined" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="SaveAsync">Save</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" Class="mt-4 ml-2" OnClick="ResetForm">Reset</MudButton>
+            </MudForm>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="8">
+        <MudPaper Class="glass-card p-6 fade-in no-hover">
+            <MudText Typo="Typo.h5" Class="mb-4">All Venues</MudText>
+            <div class="admin-table-wrap">
+            <MudTable Items="_venues" Dense="true" Hover="true" Striped="true">
+                <HeaderContent>
+                    <MudTh>Name</MudTh>
+                    <MudTh>Capacity</MudTh>
+                    <MudTh>Address</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate Context="context">
+                    <MudTd DataLabel="Name">@context.VenueName</MudTd>
+                    <MudTd DataLabel="Capacity">@context.Capacity</MudTd>
+                    <MudTd DataLabel="Address">@context.Address</MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="() => EditVenue(context.VenueId)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="() => DeleteVenueAsync(context.VenueId)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+            </div>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+</div>
+
+@code {
+    private readonly List<VenueDto> _venues = [];
+    private MudForm? _form;
+    private VenueEditModel _model = new();
+
+    protected override async Task OnInitializedAsync() => await LoadVenuesAsync();
+
+    private async Task LoadVenuesAsync()
+    {
+        var venues = await VenueService.GetVenuesAsync(null);
+        _venues.Clear();
+        _venues.AddRange(venues);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        await _form.Validate();
+        if (!_form.IsValid)
+        {
+            Snackbar.Add("Please fix validation errors.", Severity.Warning);
+            return;
+        }
+
+        var dto = new VenueDto(_model.VenueId, _model.VenueName, _model.Address, _model.Capacity, _model.Description);
+        if (_model.VenueId == 0)
+        {
+            await VenueService.CreateVenueAsync(dto);
+            Snackbar.Add("Venue created successfully.", Severity.Success);
+        }
+        else
+        {
+            await VenueService.UpdateVenueAsync(_model.VenueId, dto);
+            Snackbar.Add("Venue updated successfully.", Severity.Success);
+        }
+
+        ResetForm();
+        await LoadVenuesAsync();
+    }
+
+    private async Task EditVenue(int venueId)
+    {
+        var venue = await VenueService.GetVenueAsync(venueId);
+        if (venue is null)
+        {
+            return;
+        }
+
+        _model = new VenueEditModel
+        {
+            VenueId = venue.VenueId,
+            VenueName = venue.VenueName,
+            Address = venue.Address,
+            Capacity = venue.Capacity,
+            Description = venue.Description
+        };
+    }
+
+    private async Task DeleteVenueAsync(int venueId)
+    {
+        var deleted = await VenueService.DeleteVenueAsync(venueId);
+        Snackbar.Add(deleted ? "Venue deleted." : "Unable to delete venue.", deleted ? Severity.Success : Severity.Error);
+        await LoadVenuesAsync();
+    }
+
+    private void ResetForm() => _model = new VenueEditModel();
+}

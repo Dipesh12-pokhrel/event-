@@ -1,0 +1,220 @@
+@page "/admin/events"
+@attribute [Authorize(Roles = "Admin")]
+@inject IEventService EventService
+@inject IVenueService VenueService
+@inject IActivityService ActivityService
+@inject ISnackbar Snackbar
+
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="glass-card p-6 fade-in">
+            <MudText Typo="Typo.h5" Class="mb-4">@(_model.EventId == 0 ? "Create Event" : "Edit Event")</MudText>
+            <MudForm @ref="_form" Model="_model">
+                <MudTextField @bind-Value="_model.Title" Label="Title" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="_model.Description" Label="Description" Lines="3" Variant="Variant.Outlined" Required="true" />
+                <MudDatePicker Date="_model.EventDate" DateChanged="OnDateChanged" Label="Event Date" Variant="Variant.Outlined" />
+                <MudTimePicker Time="_model.StartTime" TimeChanged="OnStartTimeChanged" Label="Start Time" Variant="Variant.Outlined" />
+                <MudTimePicker Time="_model.EndTime" TimeChanged="OnEndTimeChanged" Label="End Time" Variant="Variant.Outlined" />
+                <MudTextField @bind-Value="_model.Category" Label="Category" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="_model.BannerImage" Label="Banner Url" Variant="Variant.Outlined" />
+                <MudSelect T="int" Label="Venue" @bind-Value="_model.VenueId" Variant="Variant.Outlined" Required="true">
+                    @foreach (var venue in _venues)
+                    {
+                        <MudSelectItem Value="@venue.VenueId">@venue.VenueName</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudSelect T="string" Label="Status" @bind-Value="_model.Status" Variant="Variant.Outlined">
+                    <MudSelectItem T="string" Value="@("Open")">Open</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Closed")">Closed</MudSelectItem>
+                    <MudSelectItem T="string" Value="@("Draft")">Draft</MudSelectItem>
+                </MudSelect>
+                <MudNumericField @bind-Value="_model.MaxParticipants" Label="Max Participants" Variant="Variant.Outlined" />
+                <MudSelect T="int" Label="Activities" MultiSelection="true" SelectedValues="_selectedActivities" SelectedValuesChanged="@((IEnumerable<int> values) => OnActivitiesChanged(values))" Variant="Variant.Outlined">
+                    @foreach (var activity in _activities)
+                    {
+                        <MudSelectItem Value="@activity.ActivityId">@activity.ActivityName</MudSelectItem>
+                    }
+                </MudSelect>
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="SaveAsync">Save</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" Class="mt-4 ml-2" OnClick="ResetForm">Reset</MudButton>
+            </MudForm>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="8">
+        <MudPaper Class="glass-card p-6 fade-in">
+            <MudText Typo="Typo.h5" Class="mb-4">Manage Events</MudText>
+            <MudTable Items="_events" Dense="true" Hover="true">
+                <HeaderContent>
+                    <MudTh>Title</MudTh>
+                    <MudTh>Date</MudTh>
+                    <MudTh>Venue</MudTh>
+                    <MudTh>Status</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate Context="context">
+                    <MudTd DataLabel="Title">@context.Title</MudTd>
+                    <MudTd DataLabel="Date">@context.EventDate.ToString("MMM dd")</MudTd>
+                    <MudTd DataLabel="Venue">@context.VenueName</MudTd>
+                    <MudTd DataLabel="Status">@context.Status</MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="() => EditEvent(context.EventId)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="() => DeleteEventAsync(context.EventId)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private readonly List<EventDto> _events = [];
+    private readonly List<VenueDto> _venues = [];
+    private readonly List<ActivityDto> _activities = [];
+
+    private MudForm? _form;
+    private EventEditModel _model = new();
+    private HashSet<int> _selectedActivities = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        _venues.AddRange(await VenueService.GetVenuesAsync(null));
+        _activities.AddRange(await ActivityService.GetActivitiesAsync(null));
+        await LoadEventsAsync();
+    }
+
+    private async Task LoadEventsAsync()
+    {
+        var events = await EventService.GetUpcomingEventsAsync(null, null, null, null);
+        _events.Clear();
+        _events.AddRange(events);
+    }
+
+    private Task OnDateChanged(DateTime? date)
+    {
+        if (date.HasValue)
+        {
+            _model.EventDate = date.Value;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnStartTimeChanged(TimeSpan? time)
+    {
+        if (time.HasValue)
+        {
+            _model.StartTime = time.Value;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnEndTimeChanged(TimeSpan? time)
+    {
+        if (time.HasValue)
+        {
+            _model.EndTime = time.Value;
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnActivitiesChanged(IEnumerable<int> selected)
+    {
+        _selectedActivities = selected.ToHashSet();
+        return Task.CompletedTask;
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        await _form.Validate();
+        if (!_form.IsValid)
+        {
+            Snackbar.Add("Please fix validation errors.", Severity.Warning);
+            return;
+        }
+
+        _model.ActivityIds = _selectedActivities.ToList();
+        var detail = ToDetailDto(_model, _venues, _activities);
+
+        if (_model.EventId == 0)
+        {
+            await EventService.CreateEventAsync(detail);
+            Snackbar.Add("Event created successfully.", Severity.Success);
+        }
+        else
+        {
+            await EventService.UpdateEventAsync(_model.EventId, detail);
+            Snackbar.Add("Event updated successfully.", Severity.Success);
+        }
+
+        ResetForm();
+        await LoadEventsAsync();
+    }
+
+    private async Task EditEvent(int eventId)
+    {
+        var detail = await EventService.GetEventDetailAsync(eventId);
+        if (detail is null)
+        {
+            return;
+        }
+
+        _model = new EventEditModel
+        {
+            EventId = detail.EventId,
+            Title = detail.Title,
+            Description = detail.Description,
+            EventDate = detail.EventDate,
+            StartTime = detail.StartTime,
+            EndTime = detail.EndTime,
+            Category = detail.Category,
+            BannerImage = detail.BannerImage,
+            VenueId = detail.VenueId,
+            MaxParticipants = detail.MaxParticipants,
+            Status = detail.Status,
+            ActivityIds = detail.Activities.Select(a => a.ActivityId).ToList()
+        };
+
+        _selectedActivities = detail.Activities.Select(a => a.ActivityId).ToHashSet();
+    }
+
+    private async Task DeleteEventAsync(int eventId)
+    {
+        var deleted = await EventService.DeleteEventAsync(eventId);
+        Snackbar.Add(deleted ? "Event deleted." : "Unable to delete event.", deleted ? Severity.Success : Severity.Error);
+        await LoadEventsAsync();
+    }
+
+    private void ResetForm()
+    {
+        _model = new EventEditModel();
+        _selectedActivities = [];
+    }
+
+    private static EventDetailDto ToDetailDto(EventEditModel model, List<VenueDto> venues, List<ActivityDto> activities)
+    {
+        var venueName = venues.FirstOrDefault(v => v.VenueId == model.VenueId)?.VenueName ?? string.Empty;
+        var selectedActivities = activities.Where(a => model.ActivityIds.Contains(a.ActivityId)).ToList();
+        return new EventDetailDto(
+            model.EventId,
+            model.Title,
+            model.Description,
+            model.EventDate,
+            model.StartTime,
+            model.EndTime,
+            model.Category,
+            model.BannerImage,
+            model.VenueId,
+            venueName,
+            model.MaxParticipants,
+            model.Status,
+            DateTime.UtcNow,
+            selectedActivities);
+    }
+}

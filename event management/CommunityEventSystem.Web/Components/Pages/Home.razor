@@ -1,0 +1,60 @@
+@page "/"
+@attribute [AllowAnonymous]
+
+<div class="page-shell">
+    <MudPaper Class="hero-banner slide-up">
+        <MudText Typo="Typo.h3" Class="mb-2">Community Event Management</MudText>
+        <MudText Typo="Typo.subtitle1" Class="mb-4 hero-subtitle">Discover events, register in seconds, and stay connected with your community.</MudText>
+        <div class="hero-actions">
+            <MudButton Variant="Variant.Filled" Color="Color.Surface" Size="Size.Large" Href="/events" Class="hero-cta">Explore Events</MudButton>
+            <MudButton Variant="Variant.Outlined" Color="Color.Surface" Size="Size.Large" Href="/login">Sign In</MudButton>
+        </div>
+    </MudPaper>
+
+    <MudGrid Class="mt-6 feature-grid">
+        <MudItem xs="12" md="4">
+            <MudPaper Class="glass-card feature-card p-6 fade-in">
+                <MudIcon Icon="@Icons.Material.Filled.EventAvailable" Color="Color.Primary" Size="Size.Large" Class="mb-3" />
+                <MudText Typo="Typo.h6">Curated Events</MudText>
+                <MudText Typo="Typo.body2" Class="text-muted">Leadership summits, volunteer drives, and local workshops.</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="glass-card feature-card p-6 fade-in">
+                <MudIcon Icon="@Icons.Material.Filled.HowToReg" Color="Color.Secondary" Size="Size.Large" Class="mb-3" />
+                <MudText Typo="Typo.h6">Smart Registration</MudText>
+                <MudText Typo="Typo.body2" Class="text-muted">Register instantly and track your attendance history.</MudText>
+            </MudPaper>
+        </MudItem>
+        <MudItem xs="12" md="4">
+            <MudPaper Class="glass-card feature-card p-6 fade-in">
+                <MudIcon Icon="@Icons.Material.Filled.Dashboard" Color="Color.Tertiary" Size="Size.Large" Class="mb-3" />
+                <MudText Typo="Typo.h6">Admin Dashboard</MudText>
+                <MudText Typo="Typo.body2" Class="text-muted">Manage events, venues, participants, and registrations.</MudText>
+            </MudPaper>
+        </MudItem>
+    </MudGrid>
+
+    <MudPaper Class="glass-card p-6 mt-6 fade-in no-hover">
+        <MudText Typo="Typo.h6" Class="mb-3">Quick navigation</MudText>
+        <div class="quick-links">
+            <a href="/events" class="quick-link-card glass-card mud-paper mud-elevation-1">
+                <MudIcon Icon="@Icons.Material.Filled.Event" Color="Color.Primary" />
+                <MudText Typo="Typo.body2" Class="mt-2">Events</MudText>
+            </a>
+            <a href="/venues" class="quick-link-card glass-card mud-paper mud-elevation-1">
+                <MudIcon Icon="@Icons.Material.Filled.Place" Color="Color.Secondary" />
+                <MudText Typo="Typo.body2" Class="mt-2">Venues</MudText>
+            </a>
+            <a href="/activities" class="quick-link-card glass-card mud-paper mud-elevation-1">
+                <MudIcon Icon="@Icons.Material.Filled.DirectionsRun" Color="Color.Tertiary" />
+                <MudText Typo="Typo.body2" Class="mt-2">Activities</MudText>
+            </a>
+            <a href="/login" class="quick-link-card glass-card mud-paper mud-elevation-1">
+                <MudIcon Icon="@Icons.Material.Filled.Login" Color="Color.Info" />
+                <MudText Typo="Typo.body2" Class="mt-2">Login</MudText>
+            </a>
+        </div>
+    </MudPaper>
+</div>
+

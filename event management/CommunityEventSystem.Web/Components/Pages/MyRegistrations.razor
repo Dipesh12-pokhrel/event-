@@ -1,0 +1,100 @@
+@page "/my-registrations"
+@attribute [Authorize(Roles = "User")]
+@inject IRegistrationService RegistrationService
+@inject AuthenticationStateProvider AuthenticationStateProvider
+@inject ISnackbar Snackbar
+
+<div class="page-shell">
+    <PageHeader Title="My Registrations"
+                Subtitle="Events you have signed up for"
+                Icon="@Icons.Material.Filled.ConfirmationNumber" />
+
+    <MudPaper Class="glass-card p-6 fade-in no-hover">
+        @if (_loading)
+        {
+            <div class="loading-shell">
+                <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+            </div>
+        }
+        else if (_registrations.Count == 0)
+        {
+            <EmptyState Title="No registrations yet"
+                        Message="Browse events and register to see them here."
+                        Icon="@Icons.Material.Filled.EventAvailable">
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="/events">Browse Events</MudButton>
+            </EmptyState>
+        }
+        else
+        {
+            <div class="admin-table-wrap">
+                <MudTable T="RegistrationDto" Items="_registrations" Dense="true" Hover="true" Striped="true">
+                    <HeaderContent>
+                        <MudTh>Event</MudTh>
+                        <MudTh>Date</MudTh>
+                        <MudTh>Status</MudTh>
+                        <MudTh></MudTh>
+                    </HeaderContent>
+                    <RowTemplate Context="registration">
+                        <MudTd DataLabel="Event">@registration.EventTitle</MudTd>
+                        <MudTd DataLabel="Date">@registration.RegistrationDate.ToString("MMM dd, yyyy")</MudTd>
+                        <MudTd DataLabel="Status">
+                            <MudChip T="string" Color="@GetStatusColor(registration.Status)" Variant="Variant.Filled" Size="Size.Small">@registration.Status</MudChip>
+                        </MudTd>
+                        <MudTd>
+                            <MudButton Variant="Variant.Text" Color="Color.Primary" Href="@($"/events/{registration.EventId}")">View</MudButton>
+                            <MudButton Variant="Variant.Text" Color="Color.Error" Disabled="@(registration.Status == "Cancelled")" OnClick="() => CancelRegistrationAsync(registration.RegistrationId)">Cancel</MudButton>
+                        </MudTd>
+                    </RowTemplate>
+                </MudTable>
+            </div>
+        }
+    </MudPaper>
+</div>
+
+@code {
+    private readonly List<RegistrationDto> _registrations = [];
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadRegistrationsAsync();
+
+    private async Task LoadRegistrationsAsync()
+    {
+        _loading = true;
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            Snackbar.Add("Please log in to view registrations.", Severity.Warning);
+            _loading = false;
+            return;
+        }
+
+        var registrations = await RegistrationService.GetUserRegistrationsAsync(userId);
+        _registrations.Clear();
+        _registrations.AddRange(registrations);
+        _loading = false;
+    }
+
+    private async Task CancelRegistrationAsync(int registrationId)
+    {
+        var state = await AuthenticationStateProvider.GetAuthenticationStateAsync();
+        var userId = state.User.FindFirstValue(ClaimTypes.NameIdentifier) ?? string.Empty;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            Snackbar.Add("Please log in to cancel registrations.", Severity.Warning);
+            return;
+        }
+
+        var cancelled = await RegistrationService.CancelRegistrationAsync(registrationId, userId);
+        Snackbar.Add(cancelled ? "Registration cancelled." : "Unable to cancel registration.", cancelled ? Severity.Success : Severity.Error);
+        await LoadRegistrationsAsync();
+    }
+
+    private static Color GetStatusColor(string status) => status switch
+    {
+        "Approved" => Color.Success,
+        "Pending" => Color.Warning,
+        "Cancelled" => Color.Error,
+        _ => Color.Info
+    };
+}

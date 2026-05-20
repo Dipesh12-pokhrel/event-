@@ -1,0 +1,67 @@
+@page "/venues"
+@attribute [AllowAnonymous]
+@inject IVenueService VenueService
+
+<div class="page-shell">
+    <PageHeader Title="Venues"
+                Subtitle="Places where community events are held"
+                Icon="@Icons.Material.Filled.Place" />
+
+    <MudPaper Class="glass-card filter-panel fade-in no-hover mb-4">
+        <MudTextField @bind-Value="_search" @bind-Value:after="LoadVenues"
+                      Placeholder="Search venues…" Variant="Variant.Outlined"
+                      Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Search"
+                      Immediate="true" />
+    </MudPaper>
+
+    @if (_loading)
+    {
+        <div class="loading-shell">
+            <MudProgressCircular Indeterminate="true" Size="Size.Large" Color="Color.Primary" />
+        </div>
+    }
+    else if (_venues.Count == 0)
+    {
+        <EmptyState Title="No venues found" Message="Try a different search term." Icon="@Icons.Material.Filled.LocationOff" />
+    }
+    else
+    {
+        <MudGrid>
+            @foreach (var venue in _venues)
+            {
+                <MudItem xs="12" sm="6" lg="4">
+                    <MudPaper Class="glass-card p-6 fade-in">
+                        <MudIcon Icon="@Icons.Material.Filled.Business" Color="Color.Primary" Class="mb-2" />
+                        <MudText Typo="Typo.h6">@venue.VenueName</MudText>
+                        <MudText Typo="Typo.body2" Class="text-muted mb-2">@venue.Address</MudText>
+                        <MudChip T="string" Color="Color.Secondary" Variant="Variant.Outlined" Size="Size.Small">Capacity: @venue.Capacity</MudChip>
+                        <MudText Typo="Typo.caption" Class="mt-2 text-muted">@venue.Description</MudText>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+    }
+</div>
+
+@code {
+    private readonly List<VenueDto> _venues = [];
+    private string? _search;
+    private bool _loading = true;
+
+    protected override async Task OnInitializedAsync() => await LoadVenues();
+
+    private async Task LoadVenues()
+    {
+        _loading = true;
+        try
+        {
+            var venues = await VenueService.GetVenuesAsync(_search);
+            _venues.Clear();
+            _venues.AddRange(venues);
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

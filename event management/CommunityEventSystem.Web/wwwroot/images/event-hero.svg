@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" role="img" aria-label="Community event">
+  <defs>
+    <linearGradient id="bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#6366f1"/>
+      <stop offset="50%" style="stop-color:#8b5cf6"/>
+      <stop offset="100%" style="stop-color:#10b981"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="450" fill="url(#bg)"/>
+  <circle cx="680" cy="80" r="120" fill="rgba(255,255,255,0.12)"/>
+  <circle cx="120" cy="360" r="90" fill="rgba(255,255,255,0.08)"/>
+  <text x="400" y="210" text-anchor="middle" fill="#f8fafc" font-family="Inter,Segoe UI,sans-serif" font-size="42" font-weight="700">Community Events</text>
+  <text x="400" y="260" text-anchor="middle" fill="rgba(248,250,252,0.85)" font-family="Inter,Segoe UI,sans-serif" font-size="20">Discover · Register · Connect</text>
+</svg>

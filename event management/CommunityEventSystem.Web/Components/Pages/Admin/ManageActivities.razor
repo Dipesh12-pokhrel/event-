@@ -1,0 +1,110 @@
+@page "/admin/activities"
+@attribute [Authorize(Roles = "Admin")]
+@inject IActivityService ActivityService
+@inject ISnackbar Snackbar
+
+<MudGrid>
+    <MudItem xs="12" md="4">
+        <MudPaper Class="glass-card p-6 fade-in">
+            <MudText Typo="Typo.h5" Class="mb-4">@(_model.ActivityId == 0 ? "Create Activity" : "Edit Activity")</MudText>
+            <MudForm @ref="_form" Model="_model">
+                <MudTextField @bind-Value="_model.ActivityName" Label="Activity Name" Variant="Variant.Outlined" Required="true" />
+                <MudTextField @bind-Value="_model.Description" Label="Description" Lines="3" Variant="Variant.Outlined" />
+                <MudNumericField @bind-Value="_model.Duration" Label="Duration (min)" Variant="Variant.Outlined" />
+                <MudButton Variant="Variant.Filled" Color="Color.Primary" Class="mt-4" OnClick="SaveAsync">Save</MudButton>
+                <MudButton Variant="Variant.Text" Color="Color.Secondary" Class="mt-4 ml-2" OnClick="ResetForm">Reset</MudButton>
+            </MudForm>
+        </MudPaper>
+    </MudItem>
+    <MudItem xs="12" md="8">
+        <MudPaper Class="glass-card p-6 fade-in">
+            <MudText Typo="Typo.h5" Class="mb-4">Manage Activities</MudText>
+            <MudTable Items="_activities" Dense="true" Hover="true">
+                <HeaderContent>
+                    <MudTh>Name</MudTh>
+                    <MudTh>Duration</MudTh>
+                    <MudTh></MudTh>
+                </HeaderContent>
+                <RowTemplate Context="context">
+                    <MudTd DataLabel="Name">@context.ActivityName</MudTd>
+                    <MudTd DataLabel="Duration">@context.Duration min</MudTd>
+                    <MudTd>
+                        <MudIconButton Icon="@Icons.Material.Filled.Edit" Color="Color.Primary" OnClick="() => EditActivity(context.ActivityId)" />
+                        <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="() => DeleteActivityAsync(context.ActivityId)" />
+                    </MudTd>
+                </RowTemplate>
+            </MudTable>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private readonly List<ActivityDto> _activities = [];
+    private MudForm? _form;
+    private ActivityEditModel _model = new();
+
+    protected override async Task OnInitializedAsync() => await LoadActivitiesAsync();
+
+    private async Task LoadActivitiesAsync()
+    {
+        var activities = await ActivityService.GetActivitiesAsync(null);
+        _activities.Clear();
+        _activities.AddRange(activities);
+    }
+
+    private async Task SaveAsync()
+    {
+        if (_form is null)
+        {
+            return;
+        }
+
+        await _form.Validate();
+        if (!_form.IsValid)
+        {
+            Snackbar.Add("Please fix validation errors.", Severity.Warning);
+            return;
+        }
+
+        var dto = new ActivityDto(_model.ActivityId, _model.ActivityName, _model.Description, _model.Duration);
+        if (_model.ActivityId == 0)
+        {
+            await ActivityService.CreateActivityAsync(dto);
+            Snackbar.Add("Activity created successfully.", Severity.Success);
+        }
+        else
+        {
+            await ActivityService.UpdateActivityAsync(_model.ActivityId, dto);
+            Snackbar.Add("Activity updated successfully.", Severity.Success);
+        }
+
+        ResetForm();
+        await LoadActivitiesAsync();
+    }
+
+    private async Task EditActivity(int activityId)
+    {
+        var activity = await ActivityService.GetActivityAsync(activityId);
+        if (activity is null)
+        {
+            return;
+        }
+
+        _model = new ActivityEditModel
+        {
+            ActivityId = activity.ActivityId,
+            ActivityName = activity.ActivityName,
+            Description = activity.Description,
+            Duration = activity.Duration
+        };
+    }
+
+    private async Task DeleteActivityAsync(int activityId)
+    {
+        var deleted = await ActivityService.DeleteActivityAsync(activityId);
+        Snackbar.Add(deleted ? "Activity deleted." : "Unable to delete activity.", deleted ? Severity.Success : Severity.Error);
+        await LoadActivitiesAsync();
+    }
+
+    private void ResetForm() => _model = new ActivityEditModel();
+}
